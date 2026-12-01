@@ -9,7 +9,8 @@
     "start": "node src/server.js",
     "setup": "prisma generate && prisma db push && node prisma/seed.js",
     "db:push": "prisma db push",
-    "seed": "node prisma/seed.js"
+    "seed": "node prisma/seed.js",
+    "backfill:cost": "node prisma/backfill-cost.js"
   },
   "prisma": {
     "seed": "node prisma/seed.js"

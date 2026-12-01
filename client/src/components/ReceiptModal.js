@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Platform, View } from 'react-native';
 import { colors, STORE_NAME } from '../theme';
-import { formatDateTime, rupiah } from '../utils/format';
+import { formatDateTime, rupiah, rupiahSigned } from '../utils/format';
 import { printReceipt, sharePdf } from '../utils/printReceipt';
 import { AppModal, Button } from './ui';
 import { Text } from './Typography';
@@ -14,7 +14,7 @@ const Line = ({ left, right, bold }) => (
 );
 const Dash = () => <View style={{ borderTopWidth: 1, borderStyle: 'dashed', borderColor: '#94A3B8', marginVertical: 8 }} />;
 
-export default function ReceiptModal({ visible, trx, onClose, title = 'Struk Pembelian' }) {
+export default function ReceiptModal({ visible, trx, onClose, title = 'Struk Pembelian', showProfit = false }) {
   const [msg, setMsg] = useState('');
   if (!trx) return null;
 
@@ -53,12 +53,24 @@ export default function ReceiptModal({ visible, trx, onClose, title = 'Struk Pem
           <View key={d.id} style={{ marginBottom: 6 }}>
             <Text style={{ fontWeight: '600', color: colors.text }}>{d.product?.productName}</Text>
             <Line left={`${d.quantity} x ${rupiah(d.unitPrice)}`} right={rupiah(d.subtotal)} />
+            {showProfit ? (
+              <Text style={{ fontSize: 12, color: colors.muted, marginTop: -2, marginBottom: 4 }}>
+                modal {rupiah(d.costSubtotal ?? 0)} · untung {rupiahSigned(d.profit ?? 0)}
+              </Text>
+            ) : null}
           </View>
         ))}
         <Dash />
         <Line left="Total" right={rupiah(trx.totalAmount)} bold />
         <Line left="Tunai" right={rupiah(trx.paymentAmount)} />
         <Line left="Kembalian" right={rupiah(trx.changeAmount)} />
+        {showProfit ? (
+          <>
+            <Dash />
+            <Line left="Modal" right={rupiah(trx.cogs ?? 0)} />
+            <Line left="Untung" right={rupiahSigned(trx.profit ?? 0)} bold />
+          </>
+        ) : null}
         <Dash />
         <Text style={{ textAlign: 'center', color: colors.muted }}>Terima kasih telah berbelanja di {STORE_NAME}.</Text>
       </View>

@@ -52,8 +52,23 @@ Jika server/MySQL belum menyala saat login, aplikasi otomatis memakai **data dem
   tambah barang lama atau barang baru, harga beli bisa diisi manual per nota, status dipesan → diterima.
   Mencentang "Barang sudah datang" otomatis menambah stok, memperbarui harga pokok, dan membuat produk baru.
   Nota bisa dicetak / disimpan PDF.
-- Dashboard: omzet hari ini, jumlah transaksi, stok menipis, grafik 7 hari
-- Laporan: filter harian/bulanan, rincian barang per transaksi
+- Dashboard: penjualan, modal, untung hari ini, jumlah transaksi, stok menipis, grafik 7 hari
+- Laporan: filter harian/bulanan, ringkasan penjualan/modal/untung, untung per nota dan per barang,
+  produk paling menguntungkan
+
+## Untung (laba kotor)
+- **Untung = penjualan − modal**, yaitu harga jual dikurangi harga beli barang yang terjual.
+  Pembelian stok tidak dikurangkan lagi agar tidak terhitung dua kali.
+- Harga beli disimpan per baris transaksi (`transaction_details.unit_cost`) saat checkout,
+  sehingga mengubah harga beli produk tidak mengubah untung transaksi lama.
+- Transaksi lama yang belum punya snapshot diisi dengan harga beli produk saat ini
+  (sekali saja, aman diulang):
+
+```powershell
+npm --prefix server run db:push
+npm --prefix server run backfill:cost
+```
+
 
 ## Deploy ke AWS EC2 (ringkas)
 - Salin `server/.env.example` menjadi `server/.env`; isi `DATABASE_URL` (RDS), `JWT_SECRET` acak, `CORS_ORIGINS` (URL web), `NODE_ENV=production`

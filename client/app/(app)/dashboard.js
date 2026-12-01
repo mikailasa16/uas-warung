@@ -4,7 +4,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { borderWidth, colors, fonts, radius, space, type } from '../../src/theme';
 import { dataService } from '../../src/services/dataService';
 import { useToast } from '../../src/context/ToastContext';
-import { LOW_STOCK, rupiah } from '../../src/utils/format';
+import { LOW_STOCK, rupiah, rupiahSigned } from '../../src/utils/format';
 import { Card, Empty, Loading, Screen } from '../../src/components/ui';
 import { Text } from '../../src/components/Typography';
 
@@ -42,16 +42,15 @@ function dayLabel(ymd) {
 
 const mono = { fontFamily: fonts.mono, fontVariant: ['tabular-nums'] };
 
-function MetricCell({ label, value, unit, note, noteTone, last, stack }) {
+function MetricCell({ label, value, unit, note, noteTone, col, row, cols }) {
   return (
     <View
       style={{
-        flex: 1,
-        minWidth: stack ? '100%' : 180,
+        width: `${100 / cols}%`,
         paddingHorizontal: space.lg,
         paddingVertical: space.lg,
-        borderLeftWidth: !stack && !last ? borderWidth.hairline : 0,
-        borderTopWidth: stack && !last ? borderWidth.hairline : 0,
+        borderLeftWidth: col > 0 ? borderWidth.hairline : 0,
+        borderTopWidth: row > 0 ? borderWidth.hairline : 0,
         borderColor: colors.hairline,
       }}
     >
@@ -296,7 +295,7 @@ export default function DashboardScreen() {
 
   const stack = width < 1000;
   const compact = width < 640;
-  const stackMetrics = width < 620;
+  const metricCols = width >= 1000 ? 4 : width >= 620 ? 2 : 1;
   const plotHeight = compact ? 176 : Math.min(340, Math.max(210, Math.round(height * 0.35)));
 
   const load = useCallback(async () => {
@@ -324,29 +323,31 @@ export default function DashboardScreen() {
   const low = data.lowStockProducts || [];
   const lowCount = data.lowStockCount || 0;
   const hasSales = Number(data.todayRevenue) > 0;
+  const todayCogs = Number(data.todayCogs) || 0;
+  const todayProfit = Number(data.todayProfit) || 0;
 
   const metrics = [
     {
       key: 'revenue',
       label: 'Penjualan hari ini',
       value: rupiah(data.todayRevenue),
-      note: hasSales ? 'tercatat hari ini' : 'belum ada transaksi',
-      tone: colors.mutedInk,
+      note: hasSales ? null : 'belum ada penjualan',
+      noteTone: colors.mutedInk,
+    },
+    {
+      key: 'cogs',
+      label: 'Modal hari ini',
+      value: rupiah(todayCogs),
+    },
+    {
+      key: 'profit',
+      label: 'Untung hari ini',
+      value: rupiahSigned(todayProfit),
     },
     {
       key: 'trx',
       label: 'Transaksi',
       value: String(data.todayTransactions),
-      note: 'nota tercatat',
-      tone: colors.mutedInk,
-    },
-    {
-      key: 'stock',
-      label: 'Stok menipis',
-      value: String(lowCount),
-      unit: 'produk',
-      note: lowCount > 0 ? 'perlu dicek' : 'semua stok aman',
-      tone: lowCount > 0 ? colors.mustardInk : colors.pine,
     },
   ];
 
@@ -359,9 +360,10 @@ export default function DashboardScreen() {
             label={m.label}
             value={m.value}
             note={m.note}
-            noteTone={m.tone}
-            last={i === metrics.length - 1}
-            stack={stackMetrics}
+            noteTone={m.noteTone}
+            col={i % metricCols}
+            row={Math.floor(i / metricCols)}
+            cols={metricCols}
           />
         ))}
       </Card>

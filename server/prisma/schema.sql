@@ -51,6 +51,7 @@ CREATE TABLE `transaction_details` (
   `quantity` INT NOT NULL,
   `unit_price` DECIMAL(12,2) NOT NULL,
   `subtotal` DECIMAL(12,2) NOT NULL,
+  `unit_cost` DECIMAL(12,2) DEFAULT NULL,
   PRIMARY KEY (`id`),
   CONSTRAINT `fk_details_transaction` FOREIGN KEY (`transaction_id`) REFERENCES `transactions` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_details_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE

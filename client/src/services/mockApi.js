@@ -29,6 +29,7 @@ function makeTrx(user, lines, createdAt, seq, payment) {
     quantity: l.quantity,
     unitPrice: l.product.sellingPrice,
     subtotal: l.product.sellingPrice * l.quantity,
+    unitCost: Number(l.product.costPrice) || 0,
   }));
   const total = details.reduce((s, d) => s + d.subtotal, 0);
   const paid = payment ?? Math.ceil(total / 5000) * 5000;
@@ -87,6 +88,16 @@ async function load() {
     let changed = false;
     if (!db.suppliers) { db.suppliers = SEED_SUPPLIERS.map((s) => ({ ...s })); changed = true; }
     if (!db.purchases) { db.purchases = []; changed = true; }
+    // Data demo sebelum fitur untung: isi snapshot harga pokok dari harga beli produk saat ini.
+    for (const t of db.transactions || []) {
+      for (const detail of t.details || []) {
+        if (detail.unitCost == null) {
+          const product = db.products.find((p) => p.id === detail.productId);
+          detail.unitCost = Number(product?.costPrice) || 0;
+          changed = true;
+        }
+      }
+    }
     if (changed) await save();
   }
   return db;
@@ -94,17 +105,25 @@ async function load() {
 const save = () => kv.set(KEY, db);
 
 const withCategory = (d, p) => ({ ...p, category: d.categories.find((c) => c.id === p.categoryId) || null });
-const hydrate = (d, t) => {
+// unitCost hanya ikut pada respons laporan (admin), tidak pada struk/riwayat kasir.
+const hydrate = (d, t, { withCost = false } = {}) => {
   const u = d.users.find((x) => x.id === t.userId);
   return {
     ...t,
     user: u ? { name: u.name, username: u.username } : null,
     details: t.details.map((x) => {
       const p = d.products.find((y) => y.id === x.productId);
-      return { ...x, product: { productName: p?.productName || '(produk dihapus)', barcode: p?.barcode || null } };
+      const { unitCost, ...detail } = x;
+      const row = { ...detail, product: { productName: p?.productName || '(produk dihapus)', barcode: p?.barcode || null } };
+      if (withCost) row.unitCost = unitCost == null ? Number(p?.costPrice) || 0 : Number(unitCost) || 0;
+      return row;
     }),
   };
 };
+
+const detailCost = (d, x) =>
+  x.unitCost == null ? Number(d.products.find((p) => p.id === x.productId)?.costPrice) || 0 : Number(x.unitCost) || 0;
+const trxCogs = (d, t) => t.details.reduce((s, x) => s + detailCost(d, x) * x.quantity, 0);
 
 const hydratePurchase = (d, p) => {
   const supplier = d.suppliers.find((s) => s.id === p.supplierId) || null;
@@ -508,8 +527,12 @@ export const mock = {
       const e = new Date(s.getFullYear(), s.getMonth(), s.getDate() + 1);
       last7Days.push({ date: ymd(s), revenue: sum(d.transactions.filter((t) => new Date(t.createdAt) >= s && new Date(t.createdAt) < e)) });
     }
+    const todayRevenue = sum(today);
+    const todayCogs = today.reduce((s, t) => s + trxCogs(d, t), 0);
     return {
-      todayRevenue: sum(today),
+      todayRevenue,
+      todayCogs,
+      todayProfit: todayRevenue - todayCogs,
       todayTransactions: today.length,
       lowStockCount: low.length,
       lowStockProducts: low.slice(0, 10).map((p) => withCategory(d, p)),
@@ -522,7 +545,47 @@ export const mock = {
     const items = d.transactions
       .filter((t) => new Date(t.createdAt) >= from && new Date(t.createdAt) < to)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      .map((t) => hydrate(d, t));
-    return { period, from: from.toISOString(), to: to.toISOString(), summary: { count: items.length, revenue: sum(items) }, items };
+      .map((t) => {
+        const row = hydrate(d, t, { withCost: true });
+        let cogs = 0;
+        const details = row.details.map((x) => {
+          const unitCost = Number(x.unitCost) || 0;
+          const costSubtotal = unitCost * x.quantity;
+          cogs += costSubtotal;
+          return { ...x, costSubtotal, profit: Number(x.subtotal) - costSubtotal };
+        });
+        return { ...row, details, cogs, profit: Number(row.totalAmount) - cogs };
+      });
+
+    const byProduct = new Map();
+    for (const t of items) {
+      for (const x of t.details) {
+        const row = byProduct.get(x.productId) || {
+          productId: x.productId,
+          productName: x.product?.productName || '(produk dihapus)',
+          quantity: 0,
+          revenue: 0,
+          cogs: 0,
+          profit: 0,
+        };
+        row.quantity += x.quantity;
+        row.revenue += Number(x.subtotal) || 0;
+        row.cogs += x.costSubtotal;
+        row.profit += x.profit;
+        byProduct.set(x.productId, row);
+      }
+    }
+    const topProducts = [...byProduct.values()].sort((a, b) => b.profit - a.profit).slice(0, 5);
+
+    const summary = {
+      count: items.length,
+      itemsSold: items.reduce((s, t) => s + t.details.reduce((a, x) => a + x.quantity, 0), 0),
+      revenue: sum(items),
+      cogs: items.reduce((s, t) => s + t.cogs, 0),
+      profit: items.reduce((s, t) => s + t.profit, 0),
+      costFallbackCount: 0,
+    };
+
+    return { period, from: from.toISOString(), to: to.toISOString(), summary, topProducts, items };
   },
 };

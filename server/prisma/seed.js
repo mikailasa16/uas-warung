@@ -81,7 +81,7 @@ async function main() {
         const details = picked.map((p) => {
           const quantity = 1 + Math.floor(Math.random() * 3);
           const unitPrice = Number(p.sellingPrice);
-          return { productId: p.id, quantity, unitPrice, subtotal: unitPrice * quantity };
+          return { productId: p.id, quantity, unitPrice, subtotal: unitPrice * quantity, unitCost: Number(p.costPrice) };
         });
         const total = details.reduce((s, d) => s + d.subtotal, 0);
         const payment = Math.ceil(total / 5000) * 5000;

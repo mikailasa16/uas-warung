@@ -1,12 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { colors } from '../../src/theme';
+import { borderWidth, colors, fonts, space } from '../../src/theme';
 import { dataService } from '../../src/services/dataService';
 import { useToast } from '../../src/context/ToastContext';
-import { formatDateLong, formatDateTime, formatMonth, rupiah, ymd } from '../../src/utils/format';
+import { formatDateLong, formatDateTime, formatMonth, rupiah, rupiahSigned, ymd } from '../../src/utils/format';
 import { Button, Card, Chip, Empty, Loading, Screen, StatCard } from '../../src/components/ui';
 import ReceiptModal from '../../src/components/ReceiptModal';
 import { Text } from '../../src/components/Typography';
+
+const mono = { fontFamily: fonts.mono, fontVariant: ['tabular-nums'] };
+const number = (v) => Number(v) || 0;
 
 export default function ReportsScreen() {
   const toast = useToast();
@@ -39,9 +42,15 @@ export default function ReportsScreen() {
   };
 
   const label = period === 'monthly' ? formatMonth(date) : formatDateLong(date);
+  const summary = data?.summary || {};
+  const revenue = number(summary.revenue);
+  const cogs = number(summary.cogs);
+  const profit = number(summary.profit);
+  const items = data?.items || [];
+  const topProducts = data?.topProducts || [];
 
   return (
-    <Screen title="Laporan penjualan" subtitle="Tinjau transaksi berdasarkan tanggal atau bulan.">
+    <Screen title="Laporan penjualan" subtitle="Penjualan, modal, dan untung berdasarkan tanggal atau bulan.">
       <View style={{ flexDirection: 'row', marginBottom: 12 }}>
         <Chip label="Harian" active={period === 'daily'} onPress={() => setPeriod('daily')} />
         <Chip label="Bulanan" active={period === 'monthly'} onPress={() => setPeriod('monthly')} />
@@ -58,26 +67,110 @@ export default function ReportsScreen() {
         <Loading />
       ) : data ? (
         <>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 12 }}>
-            <StatCard label="Jumlah transaksi" value={String(data.summary.count)} icon="TR" tone="info" />
-            <StatCard label="Total penjualan" value={rupiah(data.summary.revenue)} icon="PJ" tone="success" />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+            <View style={{ flex: 1, minWidth: 160 }}>
+              <StatCard label="Penjualan" value={rupiah(revenue)} tone="info" />
+            </View>
+            <View style={{ flex: 1, minWidth: 160 }}>
+              <StatCard label="Modal" value={rupiah(cogs)} tone="warn" />
+            </View>
+            <View style={{ flex: 1, minWidth: 160 }}>
+              <StatCard label="Untung" value={rupiahSigned(profit)} tone={profit < 0 ? 'danger' : 'success'} />
+            </View>
           </View>
 
+          <Card style={{ paddingVertical: space.md }}>
+            <Text style={{ ...mono, fontSize: 12, color: colors.mutedInk }}>
+              {number(summary.count)} transaksi · {number(summary.itemsSold)} barang terjual
+            </Text>
+          </Card>
+
+          {topProducts.length > 0 ? (
+            <Card style={{ padding: 0 }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  paddingHorizontal: space.lg,
+                  paddingTop: space.lg,
+                  paddingBottom: space.sm,
+                }}
+              >
+                <Text style={{ fontSize: 13, fontWeight: '600', color: colors.ink }}>Produk paling menguntungkan</Text>
+              </View>
+              {topProducts.map((p, i) => (
+                <View
+                  key={p.productId}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    paddingHorizontal: space.lg,
+                    paddingVertical: 10,
+                    borderTopWidth: i === 0 ? 0 : borderWidth.hairline,
+                    borderColor: colors.hairline,
+                  }}
+                >
+                  <Text style={{ ...mono, width: 22, fontSize: 12, color: colors.mutedInk }}>{i + 1}</Text>
+                  <View style={{ flex: 1, paddingRight: space.sm }}>
+                    <Text style={{ fontSize: 13.5, fontWeight: '600', color: colors.ink }} numberOfLines={1}>
+                      {p.productName}
+                    </Text>
+                    <Text style={{ fontSize: 12, color: colors.mutedInk, marginTop: 1 }}>
+                      {number(p.quantity)} terjual · penjualan {rupiah(p.revenue)}
+                    </Text>
+                  </View>
+                  <Text style={{ ...mono, fontSize: 13.5, fontWeight: '600', color: p.profit < 0 ? colors.brick : colors.pine }}>
+                    {rupiahSigned(p.profit)}
+                  </Text>
+                </View>
+              ))}
+            </Card>
+          ) : null}
+
           <Card style={{ padding: 0 }}>
-            {data.items.length === 0 ? <Empty text="Tidak ada transaksi pada periode yang dipilih." /> : null}
-            {data.items.map((t, i) => (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                paddingHorizontal: space.lg,
+                paddingTop: space.lg,
+                paddingBottom: space.sm,
+              }}
+            >
+              <Text style={{ fontSize: 13, fontWeight: '600', color: colors.ink }}>Transaksi</Text>
+              <Text style={{ fontSize: 12, color: colors.mutedInk }}>{number(summary.count)} nota</Text>
+            </View>
+
+            {items.length === 0 ? <Empty text="Tidak ada transaksi pada periode yang dipilih." /> : null}
+            {items.map((t) => (
               <Pressable
                 key={t.id}
                 onPress={() => setSelected(t)}
-                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', padding: 14, borderTopWidth: i === 0 ? 0 : 1, borderColor: colors.border, backgroundColor: pressed ? colors.bg : '#fff' })}
+                style={({ pressed }) => ({
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  paddingHorizontal: space.lg,
+                  paddingVertical: 12,
+                  borderTopWidth: borderWidth.hairline,
+                  borderColor: colors.hairline,
+                  backgroundColor: pressed ? colors.bg : colors.surface,
+                })}
               >
-                <View style={{ flex: 1 }}>
+                <View style={{ flex: 1, paddingRight: space.sm }}>
                   <Text style={{ fontWeight: '800', color: colors.text }}>{t.transactionNumber}</Text>
-                  <Text style={{ color: colors.muted, fontSize: 12 }}>
+                  <Text style={{ color: colors.muted, fontSize: 12, marginTop: 1 }}>
                     {formatDateTime(t.createdAt)} · {t.user?.name} · {t.details.length} produk
                   </Text>
+                  <Text style={{ fontSize: 12, marginTop: 3, color: colors.mutedInk }}>
+                    Modal {rupiah(t.cogs)} ·{' '}
+                    <Text style={{ color: number(t.profit) < 0 ? colors.brick : colors.pine, fontWeight: '600' }}>
+                      Untung {rupiahSigned(t.profit)}
+                    </Text>
+                  </Text>
                 </View>
-                <Text style={{ fontWeight: '800', color: colors.primary }}>{rupiah(t.totalAmount)}</Text>
+                <Text style={{ ...mono, fontWeight: '800', color: colors.primary }}>{rupiah(t.totalAmount)}</Text>
                 <Text style={{ color: colors.muted, marginLeft: 8 }}>&gt;</Text>
               </Pressable>
             ))}
@@ -85,7 +178,13 @@ export default function ReportsScreen() {
         </>
       ) : null}
 
-      <ReceiptModal visible={!!selected} trx={selected} onClose={() => setSelected(null)} title="Detail Transaksi" />
+      <ReceiptModal
+        visible={!!selected}
+        trx={selected}
+        onClose={() => setSelected(null)}
+        title="Detail Transaksi"
+        showProfit
+      />
     </Screen>
   );
 }

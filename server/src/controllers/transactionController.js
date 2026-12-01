@@ -13,7 +13,22 @@ const checkoutSchema = z.object({
 
 const include = {
   user: { select: { name: true, username: true } },
-  details: { include: { product: { select: { productName: true, barcode: true } } } },
+  details: { include: { product: { select: { productName: true, barcode: true, costPrice: true } } } },
+};
+
+// Kasir tidak boleh menerima harga pokok (modal) lewat API.
+const cashierInclude = {
+  user: { select: { name: true, username: true } },
+  details: {
+    select: {
+      id: true,
+      productId: true,
+      quantity: true,
+      unitPrice: true,
+      subtotal: true,
+      product: { select: { productName: true, barcode: true } },
+    },
+  },
 };
 
 const makeNumber = () => {
@@ -42,7 +57,7 @@ export const checkout = asyncHandler(async (req, res) => {
       const unitPrice = Number(p.sellingPrice);
       const subtotal = unitPrice * quantity;
       total += subtotal;
-      details.push({ productId: p.id, quantity, unitPrice, subtotal });
+      details.push({ productId: p.id, quantity, unitPrice, subtotal, unitCost: Number(p.costPrice) });
     }
     if (paymentAmount < total) throw new ApiError(400, 'Uang pembayaran kurang dari total belanja');
 
@@ -63,7 +78,7 @@ export const checkout = asyncHandler(async (req, res) => {
         changeAmount: paymentAmount - total,
         details: { create: details },
       },
-      include,
+      include: cashierInclude,
     });
   });
 
@@ -75,7 +90,7 @@ export const mine = asyncHandler(async (req, res) => {
   const rows = await prisma.transaction.findMany({
     where: { userId: req.user.id, createdAt: { gte: startOfDay() } },
     orderBy: { createdAt: 'desc' },
-    include,
+    include: cashierInclude,
   });
   res.json({ success: true, data: rows });
 });

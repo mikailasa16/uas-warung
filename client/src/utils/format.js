@@ -3,6 +3,11 @@ const p2 = (n) => String(n).padStart(2, '0');
 const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 
 export const rupiah = (n) => 'Rp ' + Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+/** Nominal bertanda minus di depan ("-Rp 5.000"), dipakai untuk untung negatif. */
+export const rupiahSigned = (n) => {
+  const value = Number(n) || 0;
+  return value < 0 ? `-${rupiah(Math.abs(value))}` : rupiah(value);
+};
 export const ymd = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
 export const parseYmd = (s) => {
   const [y, m, d] = s.split('-').map(Number);
