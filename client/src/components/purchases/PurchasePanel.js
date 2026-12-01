@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Platform, Pressable, ScrollView, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { colors } from '../../theme';
 import { dataService } from '../../services/dataService';
 import { useToast } from '../../context/ToastContext';
 import { formatDateTime, rupiah } from '../../utils/format';
 import { purchaseStatusLabel, purchaseStatusTone } from '../../utils/purchaseStatus';
 import { printPurchaseNote, sharePurchasePdf } from '../../utils/printPurchaseNote';
-import { AppModal, Badge, Button, Card, Chip, Empty, Input, Loading } from '../ui';
+import { AppModal, Badge, Button, Card, Chip, Empty, Input, Loading, WheelScrollRow } from '../ui';
 import { Text, TextInput } from '../Typography';
 
 const digits = (t) => String(t).replace(/\D/g, '');
@@ -340,11 +340,11 @@ export default function PurchasePanel() {
         placeholderTextColor="#94A3B8"
         style={{ backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 12, minHeight: 44, marginBottom: 10, color: colors.text }}
       />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12, flexGrow: 0 }}>
+      <WheelScrollRow style={{ marginBottom: 12 }}>
         {FILTERS.map((f) => (
           <Chip key={f.key} label={f.label} active={filter === f.key} onPress={() => setFilter(f.key)} />
         ))}
-      </ScrollView>
+      </WheelScrollRow>
 
       <Card style={{ padding: 0 }}>
         {visible.length === 0 ? (
@@ -456,12 +456,12 @@ export default function PurchasePanel() {
           ) : (
             <>
               <Text style={labelStyle}>Supplier (opsional)</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 6, flexGrow: 0 }}>
+              <WheelScrollRow style={{ marginBottom: 6 }}>
                 <Chip label="Tanpa supplier" active={!form.supplierId} onPress={() => setForm({ ...form, supplierId: '' })} />
                 {suppliers.map((s) => (
                   <Chip key={s.id} label={s.name} active={form.supplierId === s.id} onPress={() => setForm({ ...form, supplierId: s.id })} />
                 ))}
-              </ScrollView>
+              </WheelScrollRow>
               <Text style={{ color: colors.muted, fontSize: 11, marginBottom: 10 }}>
                 {suppliers.length === 0
                   ? 'Belum ada data supplier. Nota tetap bisa disimpan tanpa supplier.'

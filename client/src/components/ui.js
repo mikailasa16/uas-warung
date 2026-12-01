@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { borderWidth, colors, fonts, layout, radius, shadow, space, type } from '../theme';
 import { Text, TextInput } from './Typography';
 
@@ -98,6 +98,53 @@ export function Chip({ label, active, onPress }) {
     >
       <Text style={[styles.chipText, active && { color: colors.cream }]}>{label}</Text>
     </Pressable>
+  );
+}
+
+// Baris horizontal yang bisa digeser pakai roda mouse (web).
+// Tanpa ini, ScrollView horizontal hanya bisa digeser lewat trackpad atau Shift+wheel.
+export function WheelScrollRow({ children, style, contentContainerStyle }) {
+  const scrollRef = useRef(null);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const host = scrollRef.current;
+    const node = host?.getScrollableNode?.() || host;
+    if (!node?.addEventListener) return;
+
+    const handleWheel = (e) => {
+      // Gestur horizontal dari trackpad biarkan ditangani browser.
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      // Ctrl+wheel adalah zoom, jangan dibajak.
+      if (!e.deltaY || e.ctrlKey) return;
+
+      const max = node.scrollWidth - node.clientWidth;
+      if (max <= 0) return;
+
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? node.clientWidth : 1;
+      const before = node.scrollLeft;
+      const next = Math.max(0, Math.min(max, before + e.deltaY * unit));
+      // Di ujung kiri/kanan biarkan event lewat supaya modal tetap bisa di-scroll.
+      if (next === before) return;
+
+      node.scrollLeft = next;
+      e.preventDefault();
+    };
+
+    node.addEventListener('wheel', handleWheel, { passive: false });
+    return () => node.removeEventListener('wheel', handleWheel);
+  }, []);
+
+  return (
+    <ScrollView
+      ref={scrollRef}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={[{ flexGrow: 0 }, style]}
+      contentContainerStyle={contentContainerStyle}
+    >
+      {children}
+    </ScrollView>
   );
 }
 
