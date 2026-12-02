@@ -45,7 +45,7 @@ export function Button({ title, onPress, variant = 'primary', disabled, loading,
   );
 }
 
-export function Input({ label, error, style, ...props }) {
+export function Input({ label, error, style, inputStyle, ...props }) {
   const [focused, setFocused] = useState(false);
   return (
     <View style={[{ marginBottom: space.md }, style]}>
@@ -63,6 +63,7 @@ export function Input({ label, error, style, ...props }) {
         }}
         style={[
           styles.input,
+          inputStyle,
           focused && { borderColor: colors.brick },
           error && { borderColor: colors.brickDark },
         ]}

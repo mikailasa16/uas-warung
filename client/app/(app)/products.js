@@ -9,7 +9,6 @@ import { LOW_STOCK, rupiah } from '../../src/utils/format';
 import { AppModal, Badge, Button, Card, Chip, Empty, Input, Loading, Screen } from '../../src/components/ui';
 import { Text, TextInput } from '../../src/components/Typography';
 
-const EMPTY = { barcode: '', productName: '', categoryId: '', costPrice: '', sellingPrice: '', stock: '' };
 const digits = (t) => t.replace(/\D/g, '');
 
 function StockBadge({ stock }) {
@@ -209,10 +208,6 @@ export default function ProductsScreen() {
     router.setParams({ filter: 'all' });
   };
 
-  const openNew = () => {
-    setError('');
-    setForm({ ...EMPTY, categoryId: cats[0]?.id || '' });
-  };
   const openEdit = (p) => {
     setError('');
     setForm({
@@ -289,7 +284,6 @@ export default function ProductsScreen() {
     <Screen
       title="Produk dan stok"
       subtitle={lowOnly ? `${visible.length} produk stok menipis` : `${visible.length} produk terdaftar`}
-      right={<Button small title="+ Produk" onPress={openNew} />}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
         <TextInput
@@ -415,7 +409,8 @@ export default function ProductsScreen() {
             </View>
             <Input label="Harga pokok (Rp)" value={form.costPrice} onChangeText={(t) => setForm({ ...form, costPrice: digits(t) })} keyboardType="numeric" />
             <Input label="Harga jual (Rp)" value={form.sellingPrice} onChangeText={(t) => setForm({ ...form, sellingPrice: digits(t) })} keyboardType="numeric" />
-            <Input label="Stok" value={form.stock} onChangeText={(t) => setForm({ ...form, stock: digits(t) })} keyboardType="numeric" />
+            <Input label="Stok" value={form.stock} editable={false} inputStyle={{ backgroundColor: colors.surfaceAlt, color: colors.mutedInk }} />
+            <Text style={{ color: colors.mutedInk, fontSize: 12, marginTop: -8, marginBottom: 12 }}>Stok hanya berubah lewat transaksi pembelian/penjualan.</Text>
             {error ? <Text style={{ color: colors.danger, fontWeight: '600' }}>{error}</Text> : null}
           </>
         ) : null}
