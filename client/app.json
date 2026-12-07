@@ -3,12 +3,14 @@
     "name": "Warung POS",
     "slug": "warung-pos",
     "version": "1.0.0",
+    "icon": "./assets/warung-rumahan.png",
     "scheme": "warungpos",
     "orientation": "default",
     "userInterfaceStyle": "light",
     "web": {
       "bundler": "metro",
-      "output": "single"
+      "output": "single",
+      "favicon": "./assets/warung-rumahan.png"
     },
     "plugins": [
       "expo-router",
@@ -21,7 +23,11 @@
       "bundleIdentifier": "com.example.warungpos"
     },
     "android": {
-      "package": "com.example.warungpos"
+      "package": "com.example.warungpos",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/warung-rumahan.png",
+        "backgroundColor": "#FFFFFF"
+      }
     }
   }
 }

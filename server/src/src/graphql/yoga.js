@@ -21,7 +21,7 @@ function buildContext({ request }) {
 const defaultQuery = `# 1) Jalankan login ini dulu, lalu salin nilai "token".
 # 2) Buka tab "Headers" (kiri bawah) dan isi:  {"Authorization":"Bearer TOKEN_ANDA"}
 mutation {
-  login(username: "admin", password: "password123") {
+  login(username: "USERNAME_ANDA", password: "PASSWORD_ANDA") {
     token
     user { name role }
   }

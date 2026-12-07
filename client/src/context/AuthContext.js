@@ -7,13 +7,12 @@ export const useAuth = () => useContext(AuthCtx);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [mode, setMode] = useState('api'); // 'api' | 'mock'
+  const [mode, setMode] = useState('api');
   const [ready, setReady] = useState(false);
 
   const logout = useCallback(async () => {
     await tokenStorage.clear();
     await kv.remove('session');
-    dataService.setSession('api', null);
     setUser(null);
   }, []);
 
@@ -24,14 +23,17 @@ export function AuthProvider({ children }) {
     });
     (async () => {
       const s = await kv.get('session');
+      const token = await tokenStorage.get();
       if (s?.user) {
-        const token = await tokenStorage.get();
-        if (s.mode === 'mock' || token) {
-          dataService.setSession(s.mode, s.user);
-          setMode(s.mode);
+        if (s.mode === 'api' && token) {
+          setMode('api');
           setUser(s.user);
+        } else if (s.mode === 'mock') {
+          await kv.remove('session');
+          await tokenStorage.clear();
         }
       }
+      await kv.remove('mockdb_v1');
       setReady(true);
     })();
   }, [logout]);
@@ -40,7 +42,6 @@ export function AuthProvider({ children }) {
     const r = await dataService.login(username.trim(), password);
     await tokenStorage.set(r.token);
     await kv.set('session', { mode: r.mode, user: r.user });
-    dataService.setSession(r.mode, r.user);
     setMode(r.mode);
     setUser(r.user);
     return r;

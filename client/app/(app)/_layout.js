@@ -5,7 +5,8 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BREAKPOINT, borderWidth, colors, layout, radius, space, STORE_NAME } from '../../src/theme';
 import { useAuth } from '../../src/context/AuthContext';
-import { Badge, Loading } from '../../src/components/ui';
+import { Loading } from '../../src/components/ui';
+import BrandMark from '../../src/components/BrandMark';
 import { Text } from '../../src/components/Typography';
 
 const NAV = [
@@ -16,14 +17,6 @@ const NAV = [
   { href: '/categories', label: 'Kategori', icon: 'grid-outline', iconActive: 'grid', roles: ['admin'] },
   { href: '/reports', label: 'Laporan', icon: 'document-text-outline', iconActive: 'document-text', roles: ['admin'] },
 ];
-
-function Monogram({ size = 34 }) {
-  return (
-    <View style={{ width: size, height: size, backgroundColor: colors.brick, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ color: colors.cream, fontSize: size * 0.34, fontWeight: '700', letterSpacing: 0.4 }}>WR</Text>
-    </View>
-  );
-}
 
 function NavItem({ item, active, onPress, compact }) {
   return (
@@ -46,7 +39,15 @@ function NavItem({ item, active, onPress, compact }) {
           color={active ? colors.cream : colors.creamMuted}
         />
       ) : (
-        <View style={{ width: 3, height: 18, marginRight: 11, backgroundColor: active ? colors.brick : 'transparent', borderRadius: 1 }} />
+        <>
+          <View style={{ width: 3, height: 18, marginRight: 11, backgroundColor: active ? colors.brick : 'transparent', borderRadius: 1 }} />
+          <Ionicons
+            name={active ? item.iconActive : item.icon}
+            size={18}
+            color={active ? colors.cream : colors.creamMuted}
+            style={{ marginRight: 10 }}
+          />
+        </>
       )}
       <Text
         numberOfLines={compact ? 1 : undefined}
@@ -94,7 +95,7 @@ function compactItemStyle(active) {
 }
 
 export default function AppShell() {
-  const { user, ready, mode, logout } = useAuth();
+  const { user, ready, logout } = useAuth();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
@@ -118,7 +119,7 @@ export default function AppShell() {
           <View style={{ height: borderWidth.accent, backgroundColor: colors.brick }} />
           <View style={{ padding: space.lg, paddingTop: space.xl, flex: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Monogram />
+              <BrandMark />
               <View style={{ flex: 1 }}>
                 <Text style={{ color: colors.cream, fontSize: 13.5, fontWeight: '700', letterSpacing: -0.1 }} numberOfLines={1}>
                   {STORE_NAME}
@@ -137,12 +138,6 @@ export default function AppShell() {
                 <NavItem key={n.href} item={n} active={isActive(n.href)} onPress={() => router.replace(n.href)} />
               ))}
             </View>
-
-            {mode === 'mock' ? (
-              <View style={{ marginBottom: space.md }}>
-                <Badge text="Mode demo offline" tone="warn" />
-              </View>
-            ) : null}
 
             <View style={{ borderTopWidth: borderWidth.hairline, borderTopColor: '#3A332B', paddingTop: space.md }}>
               <Text style={{ color: colors.cream, fontSize: 13, fontWeight: '600' }} numberOfLines={1}>
@@ -168,14 +163,13 @@ export default function AppShell() {
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.surface }}>
       <View style={mobileBarStyles.bar}>
-        <Monogram size={28} />
+        <BrandMark size={28} />
         <View style={{ flex: 1 }}>
           <Text style={{ color: colors.ink, fontWeight: '700', fontSize: 14, letterSpacing: -0.2 }} numberOfLines={1}>
             {STORE_NAME}
           </Text>
           <Text style={{ color: colors.mutedInk, fontSize: 11, fontWeight: '500' }}>
             {user.name} · {roleLabel}
-            {mode === 'mock' ? ' · Demo' : ''}
           </Text>
         </View>
         <Pressable

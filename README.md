@@ -5,11 +5,26 @@ Aplikasi kasir & stok untuk warung kelontong. Berjalan di **Web, Android, dan iO
 - `server/` : Node.js + Express + Prisma + **MySQL** (JWT + RBAC)
 - `client/` : React Native (Expo Router) + React Native Web
 
-## Akun uji coba
-| Peran | Username | Password |
-|-------|----------|----------|
-| Admin (pemilik) | `admin` | `password123` |
-| Operator (kasir) | `kasir` | `password123` |
+## Akun pemilik awal
+Tidak ada akun atau data demo bawaan. Sebelum setup, isi `INITIAL_ADMIN_USERNAME` dan
+`INITIAL_ADMIN_PASSWORD` pada `server/.env` untuk membuat akun pemilik pertama. Semua
+password awal minimal 12 karakter; `INITIAL_ADMIN_NAME` opsional (default: `Pemilik Warung`).
+Untuk akun kasir, isi juga pasangan `INITIAL_OPERATOR_USERNAME` dan
+`INITIAL_OPERATOR_PASSWORD`; `INITIAL_OPERATOR_NAME` opsional (default: `Kasir Warung`).
+Akun kasir bersifat opsional, dan setiap pasangan username/password harus diisi bersama.
+
+Contoh isi `server/.env` untuk lokal saja:
+```dotenv
+INITIAL_ADMIN_USERNAME=admin
+INITIAL_ADMIN_PASSWORD=ContohAdmin!2026
+INITIAL_ADMIN_NAME=Pemilik Warung
+INITIAL_OPERATOR_USERNAME=kasir
+INITIAL_OPERATOR_PASSWORD=ContohKasir!2026
+INITIAL_OPERATOR_NAME=Kasir Warung
+```
+
+Masukkan nilai tersebut ke `server/.env` hanya untuk pengujian lokal. Untuk VPS, ganti
+dengan username dan password unik milik pemilik warung/kasir; jangan commit kredensial ke Git.
 
 ## Cara menjalankan (Windows / PowerShell, dari folder ini)
 
@@ -22,14 +37,17 @@ Jika MySQL Anda memakai password, ubah `DATABASE_URL` di `server/.env`.)
 npm run install:all
 ```
 
-### 3. Buat tabel + isi data dummy (sekali saja)
+### 3. Buat tabel dan akun pemilik awal
 ```powershell
 npm run setup:db
 ```
-Database `warung_pos` dibuat otomatis. Berisi 2 akun, 5 kategori, 19 produk, 3 supplier, dan transaksi 7 hari terakhir.
+Tabel database dibuat sesuai skema aplikasi, tetapi kategori, produk, supplier, pembelian,
+dan transaksi tetap kosong. Akun admin dan kasir dibuat sesuai variabel awal yang diisi.
+Setelah login, buat kategori terlebih dahulu. Barang awal bisa dimasukkan melalui menu
+Pembelian; supplier boleh dikosongkan dan barang akan masuk setelah nota diterima.
 
-> Sudah pernah setup sebelumnya? Setelah menarik pembaruan ini cukup jalankan `npm --prefix server run db:push`
-> (menambah tabel supplier/pembelian tanpa menghapus data), lalu `npm --prefix server run seed` untuk supplier contoh.
+> `db:push` dan `seed` tidak menghapus data yang sudah ada. Untuk instalasi warung baru,
+> gunakan database kosong yang baru.
 
 ### 4. Jalankan (butuh 2 terminal)
 ```powershell
@@ -39,9 +57,9 @@ npm run web        # terminal 2 -> buka http://localhost:8081
 HP (Android/iOS): `npm start` atau `npm run mobile`, lalu scan QR dengan Expo Go (HP & laptop satu WiFi).
 Izinkan Node.js di Windows Firewall (jaringan privat) agar HP bisa menjangkau server port 4000.
 
-### Mode Demo Offline
-Jika server/MySQL belum menyala saat login, aplikasi otomatis memakai **data demo di perangkat**
-(ditandai "MODE DEMO OFFLINE") sehingga seluruh fitur tetap bisa dicoba. Data demo tidak masuk MySQL.
+### Koneksi server
+Aplikasi menggunakan server API dan database yang dikonfigurasi. Jika server tidak tersedia,
+login akan menampilkan kegagalan koneksi dan tidak beralih ke data lokal/demo.
 
 ## Fitur
 - Login JWT, tampilan & rute dibatasi per peran (kasir hanya melihat menu Kasir)
@@ -71,9 +89,10 @@ npm --prefix server run backfill:cost
 
 
 ## Deploy ke AWS EC2 (ringkas)
-- Salin `server/.env.example` menjadi `server/.env`; isi `DATABASE_URL` (RDS), `JWT_SECRET` acak, `CORS_ORIGINS` (URL web), `NODE_ENV=production`
+- Salin `server/.env.example` menjadi `server/.env`; isi `DATABASE_URL` (RDS), `JWT_SECRET` acak, `CORS_ORIGINS` (URL web), `NODE_ENV=production`, serta variabel `INITIAL_ADMIN_*` dan `INITIAL_OPERATOR_*` dengan kredensial unik
 - Set zona waktu server: `TZ=Asia/Jakarta`
-- `npm --prefix server run setup` lalu `npm --prefix server start` (disarankan pakai pm2 + nginx/HTTPS)
+- Jalankan `npm --prefix server run setup` pada database baru, lalu hapus password awal dari environment setelah akun dibuat
+- Jalankan `npm --prefix server start` (disarankan pakai pm2 + nginx/HTTPS)
 - Web: set `EXPO_PUBLIC_API_URL` lalu `npx expo export --platform web`
 
 ## Catatan versi Expo
