@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { authenticate, authorize } from '../middlewares/auth.js';
+import { loginRateLimiter } from '../middlewares/rateLimit.js';
 import * as auth from '../controllers/authController.js';
 import * as category from '../controllers/categoryController.js';
 import * as product from '../controllers/productController.js';
@@ -14,7 +15,7 @@ const admin = authorize('admin');
 router.get('/health', (_req, res) => res.json({ success: true, status: 'ok', time: new Date().toISOString() }));
 
 // Auth
-router.post('/auth/login', auth.login);
+router.post('/auth/login', loginRateLimiter, auth.login);
 router.get('/auth/me', authenticate, auth.me);
 
 // Kategori (baca: semua user login; ubah: admin)

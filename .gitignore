@@ -4,3 +4,12 @@ dist/
 web-build/
 *.log
 .DS_Store
+
+# Environment & rahasia (jangan pernah commit ke Git)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.sql
+backups/
